@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Notificações · EcoStock{% endblock %}
+{% block page_title %}Configurações de Notificações{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div class="card"><div class="card-header"><h3><i class="fas fa-bell"></i> Regras de e-mail</h3></div><div class="card-body">
+    <div class="form-group"><label>Dias de alerta de validade</label><input id="ALERTA_VALIDADE_DIAS" class="form-control" placeholder="30,15,7,0"></div>
+    <div class="form-group"><label>Destinatários</label><input id="EMAIL_DESTINATARIOS" class="form-control" placeholder="email1@empresa.com, email2@empresa.com"></div>
+    <div class="form-group"><label><input id="ALERTA_ALTERACOES" type="checkbox"> Enviar e-mail quando produto/lote for alterado</label></div>
+    <div class="form-group"><label><input id="ALERTA_ESTOQUE_BAIXO" type="checkbox"> Enviar e-mail de estoque baixo</label></div>
+    <div class="form-group"><label><input id="ALERTA_USUARIOS" type="checkbox"> Enviar e-mail quando usuário for cadastrado, alterado ou tiver senha redefinida</label></div>
+    <button class="btn btn-accent" onclick="salvar()"><i class="fas fa-save"></i> Salvar</button>
+  </div></div>
+  <div class="card"><div class="card-header"><h3>Últimos eventos</h3></div><div class="card-body table-wrapper"><table><thead><tr><th>Tipo</th><th>Status</th><th>Data</th></tr></thead><tbody id="tbEventos"></tbody></table></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function carregar(){
+ const cfg=await (await fetch('/api/v1/notificacoes/config')).json();
+ cfg.forEach(x=>{ const el=document.getElementById(x.chave); if(!el) return; if(el.type==='checkbox') el.checked=['1','true','sim','yes','on'].includes(String(x.valor).toLowerCase()); else el.value=x.valor; });
+ const ev=await (await fetch('/api/v1/notificacoes/eventos')).json();
+ tbEventos.innerHTML=(ev||[]).map(x=>`<tr><td>${x.tipo}<br><small>${x.titulo}</small></td><td><span class="badge ${x.status==='ENVIADO'?'badge-ok':'badge-alerta'}">${x.status}</span></td><td>${x.criado_em}</td></tr>`).join('') || '<tr><td colspan="3">Sem eventos</td></tr>';
+}
+async function salvar(){
+ const body={ALERTA_VALIDADE_DIAS:ALERTA_VALIDADE_DIAS.value, EMAIL_DESTINATARIOS:EMAIL_DESTINATARIOS.value, ALERTA_ALTERACOES:ALERTA_ALTERACOES.checked?'1':'0', ALERTA_ESTOQUE_BAIXO:ALERTA_ESTOQUE_BAIXO.checked?'1':'0', ALERTA_USUARIOS:ALERTA_USUARIOS.checked?'1':'0'};
+ const r=await fetch('/api/v1/notificacoes/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ alert(r.ok ? 'Configurações salvas.' : 'Erro ao salvar.'); carregar();
+}
+carregar();
+</script>
+{% endblock %}

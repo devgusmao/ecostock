@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Entradas — EcoStock{% endblock %}
+{% block page_title %}Entradas e Cadastro{% endblock %}
+
+{% block content %}
+<div class="stats-grid" style="margin-bottom:20px">
+    <div class="stat-card success"><div class="stat-icon success"><i class="fas fa-circle-plus"></i></div><div class="stat-info"><label>Fluxo mais simples</label><div class="val success">1 → 2</div><small>Primeiro cadastre o produto. Depois registre a entrada do lote.</small></div></div>
+    <div class="stat-card info"><div class="stat-icon info"><i class="fas fa-receipt"></i></div><div class="stat-info"><label>No lote você informa</label><div class="val info">Qtd + validade + custo</div><small>O preço de venda é opcional e pode ser sugerido automaticamente.</small></div></div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-tag" style="margin-right:8px;color:var(--text-dim)"></i>1. Cadastro do Produto</h3></div>
+        <div class="card-body">
+            <form id="formProduto">
+                <div class="form-group"><label>Nome do produto</label><input type="text" name="nome" class="form-control" placeholder="Ex.: Leite Integral 1L" required></div>
+                <div class="grid-2" style="gap:12px">
+                    <div class="form-group"><label>Categoria</label>
+                        <select name="categoria" class="form-control">
+                            <option value="Mercearia">Mercearia</option><option value="Laticínios">Laticínios</option>
+                            <option value="Hortifruti">Hortifruti</option><option value="Carnes">Carnes</option>
+                            <option value="Bebidas">Bebidas</option><option value="Limpeza">Limpeza</option>
+                            <option value="Medicamentos">Medicamentos</option><option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Unidade</label><input type="text" name="unidade" class="form-control" placeholder="UN, KG, CX..." required></div>
+                </div>
+                <div class="grid-2" style="gap:12px">
+                    <div class="form-group"><label>Estoque mínimo</label><input type="number" name="minimo" class="form-control" value="1" step="0.01" min="0"></div>
+                    <div class="form-group"><label>Preço padrão de venda (opcional)</label><input type="number" name="preco_referencia" class="form-control" value="0" step="0.01" min="0"></div>
+                </div>
+                <div class="hint-box">
+                    <i class="fas fa-lightbulb"></i>
+                    <div>
+                        <strong>Quando preencher o preço padrão?</strong>
+                        <span>Use se esse produto quase sempre for vendido pelo mesmo valor. Se deixar em branco, o lote pode sugerir o preço depois.</span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-ghost" style="width:100%"><i class="fas fa-save"></i> Salvar produto</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-truck-ramp-box" style="margin-right:8px;color:var(--accent)"></i>2. Entrada de Lote</h3></div>
+        <div class="card-body">
+            <form id="formLote">
+                <div class="form-group"><label>Produto</label>
+                    <select name="id_produto" id="loteProduto" class="form-control" required onchange="atualizarResumoProduto()">
+                        <option value="">— Selecionar produto —</option>
+                        {% for p in produtos %}
+                        <option value="{{ p.id }}" data-preco="{{ p.preco_referencia or 0 }}" data-unidade="{{ p.unidade }}">
+                            {{ p.nome }} — saldo {{ '%.2f'|format(p.estoque_total or 0) }} {{ p.unidade }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div id="resumoProdutoLote" class="hint-box subtle" style="margin-bottom:14px">
+                    <i class="fas fa-box"></i>
+                    <div>
+                        <strong>Como preencher</strong>
+                        <span>Informe quantidade, validade e quanto você pagou por unidade. O preço de venda é opcional.</span>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="gap:12px">
+                    <div class="form-group"><label>Código do lote</label><input type="text" name="codigo" class="form-control" placeholder="Ex.: LT-2026-0001" required></div>
+                    <div class="form-group"><label>Fornecedor (opcional)</label><input type="text" name="fornecedor" class="form-control" placeholder="Nome do fornecedor"></div>
+                </div>
+
+                <div class="grid-2" style="gap:12px">
+                    <div class="form-group"><label>Quantidade que está entrando</label><input type="number" step="0.01" name="quantidade" id="quantidadeEntrada" class="form-control" min="0.01" required oninput="calcularResumoLote()"></div>
+                    <div class="form-group"><label>Data de validade</label><input type="date" name="validade" class="form-control" required></div>
+                </div>
+
+                <div class="grid-2" style="gap:12px">
+                    <div class="form-group"><label>Quanto você pagou por unidade (R$)</label><input type="number" step="0.01" name="custo_unitario" id="custoUnitario" class="form-control" min="0" value="0" oninput="calcularResumoLote()"></div>
+                    <div class="form-group"><label>Preço de venda (R$) — opcional</label><input type="number" step="0.01" name="preco_venda_unitario" id="precoVenda" class="form-control" min="0" value="0" oninput="calcularResumoLote()"></div>
+                </div>
+
+                <div class="calc-panel">
+                    <div><span>Custo total desta entrada</span><strong id="calcCustoTotal">R$ 0,00</strong></div>
+                    <div><span>Preço sugerido</span><strong id="calcSugestao">R$ 0,00</strong></div>
+                    <div><span>Regra usada</span><strong id="calcRegra">Produto / margem automática</strong></div>
+                </div>
+
+                <p style="margin:10px 0 14px;color:var(--text-dim);font-size:.9rem">Se o preço de venda ficar vazio ou zerado, o sistema usa o preço padrão do produto. Se o produto também não tiver preço, ele sugere custo + 30%.</p>
+                <button type="submit" class="btn btn-primary" style="width:100%"><i class="fas fa-check-circle"></i> Registrar entrada</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px">
+    <div class="card-header"><h3><i class="fas fa-list-check" style="margin-right:8px;color:var(--warning)"></i>Produtos cadastrados</h3></div>
+    <div class="table-wrapper">
+        <table>
+            <thead><tr><th>Produto</th><th>Categoria</th><th>Unidade</th><th>Preço padrão</th><th>Saldo atual</th><th>Valor em estoque</th></tr></thead>
+            <tbody>
+                {% for p in produtos %}
+                <tr>
+                    <td><strong>{{ p.nome }}</strong></td>
+                    <td>{{ p.categoria }}</td>
+                    <td>{{ p.unidade }}</td>
+                    <td>R$ {{ '%.2f'|format(p.preco_referencia or 0) }}</td>
+                    <td>{{ '%.2f'|format(p.estoque_total or 0) }}</td>
+                    <td>R$ {{ '%.2f'|format(p.valor_estoque_custo or 0) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:24px">Nenhum produto cadastrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function avisar(msg) { alert(msg); }
+const money = (v) => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+
+function atualizarResumoProduto() {
+    const opt = document.querySelector('#loteProduto option:checked');
+    const preco = Number(opt?.dataset.preco || 0);
+    const un = opt?.dataset.unidade || 'unidade';
+    const box = document.getElementById('resumoProdutoLote');
+    if (!opt || !opt.value) {
+        box.innerHTML = `<i class="fas fa-box"></i><div><strong>Como preencher</strong><span>Informe quantidade, validade e quanto você pagou por unidade. O preço de venda é opcional.</span></div>`;
+        calcularResumoLote();
+        return;
+    }
+    box.innerHTML = `<i class="fas fa-circle-info"></i><div><strong>Produto selecionado</strong><span>Unidade: ${un}. Preço padrão cadastrado: <strong>${money(preco)}</strong>.</span></div>`;
+    calcularResumoLote();
+}
+
+function calcularResumoLote() {
+    const qtd = Number(document.getElementById('quantidadeEntrada').value || 0);
+    const custo = Number(document.getElementById('custoUnitario').value || 0);
+    const venda = Number(document.getElementById('precoVenda').value || 0);
+    const produtoPreco = Number(document.querySelector('#loteProduto option:checked')?.dataset.preco || 0);
+    document.getElementById('calcCustoTotal').innerText = money(qtd * custo);
+    let sugestao = 0;
+    let regra = 'Margem automática';
+    if (venda > 0) {
+        sugestao = venda;
+        regra = 'Preço digitado manualmente';
+    } else if (produtoPreco > 0) {
+        sugestao = produtoPreco;
+        regra = 'Preço padrão do produto';
+    } else if (custo > 0) {
+        sugestao = custo * 1.3;
+        regra = 'Custo + 30%';
+    }
+    document.getElementById('calcSugestao').innerText = money(sugestao);
+    document.getElementById('calcRegra').innerText = regra;
+}
+
+document.getElementById('formProduto').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = Object.fromEntries(new FormData(e.target).entries());
+    const res = await fetch('/api/v1/novo_produto', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) return avisar(data.erro || 'Erro ao cadastrar produto');
+    avisar('Produto cadastrado com sucesso.');
+    location.reload();
+});
+
+document.getElementById('formLote').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = Object.fromEntries(new FormData(e.target).entries());
+    const res = await fetch('/api/v1/novo_lote', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) return avisar(data.erro || 'Erro ao registrar lote');
+    avisar('Entrada registrada com sucesso.');
+    location.reload();
+});
+
+atualizarResumoProduto();
+calcularResumoLote();
+</script>
+{% endblock %}

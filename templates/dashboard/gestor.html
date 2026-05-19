@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Visão do Gestor — EcoStock{% endblock %}
+{% block page_title %}Visão do Gestor{% endblock %}
+
+{% block content %}
+<div class="stats-grid" style="margin-bottom:20px">
+    <div class="stat-card success"><div class="stat-icon success"><i class="fas fa-sack-dollar"></i></div><div class="stat-info"><label>Valor em estoque</label><div class="val success money" id="g-estoque">—</div><small>Capital atual investido com base no custo.</small></div></div>
+    <div class="stat-card danger"><div class="stat-icon danger"><i class="fas fa-triangle-exclamation"></i></div><div class="stat-info"><label>Perdas acumuladas</label><div class="val danger money" id="g-perdas">—</div><small>Somatório de descartes e avarias já registradas.</small></div></div>
+    <div class="stat-card warning"><div class="stat-icon warning"><i class="fas fa-ban"></i></div><div class="stat-info"><label>Capital vencido</label><div class="val warning money" id="g-vencido">—</div><small>Valor travado em lotes vencidos.</small></div></div>
+    <div class="stat-card info"><div class="stat-icon info"><i class="fas fa-boxes-stacked"></i></div><div class="stat-info"><label>Produtos abaixo do mínimo</label><div class="val info" id="g-baixo">—</div><small>Itens que precisam de reposição rápida.</small></div></div>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px">
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-chart-column" style="margin-right:8px;color:var(--accent)"></i>Saídas x perdas por mês</h3></div>
+        <div class="card-body">
+            <div id="graficoMensal" class="bars-compare"></div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-file-circle-xmark" style="margin-right:8px;color:var(--danger)"></i>Perdas por motivo</h3></div>
+        <div class="card-body">
+            <div id="perdasMotivo" class="stack-list"></div>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-trophy" style="margin-right:8px;color:var(--warning)"></i>Produtos com maior giro</h3></div>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>Produto</th><th>Saída</th><th>Valor</th><th>Perdas</th><th>Saldo</th></tr></thead>
+                <tbody id="tbTop"></tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-radiation" style="margin-right:8px;color:var(--danger)"></i>Risco por validade</h3></div>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>Produto</th><th>Qtd vencida</th><th>Valor vencido</th><th>Risco 15d</th></tr></thead>
+                <tbody id="tbRisco"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const money = (v) => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const num = (v) => Number(v || 0).toFixed(2);
+
+function renderBarsMensal(lista) {
+  const el = document.getElementById('graficoMensal');
+  if (!lista.length) {
+    el.innerHTML = '<div style="color:var(--text-dim)">Sem movimentações suficientes para análise mensal.</div>';
+    return;
+  }
+  const max = Math.max(...lista.map(i => Math.max(i.valor_saida, i.perdas)), 1);
+  el.innerHTML = lista.map(i => `
+    <div class="compare-row">
+      <div class="compare-label">${i.mes}</div>
+      <div class="compare-bars">
+        <div class="bar-group"><span>Saídas</span><div class="bar-track"><div class="bar-fill success" style="width:${(i.valor_saida/max)*100}%"></div></div><strong>${money(i.valor_saida)}</strong></div>
+        <div class="bar-group"><span>Perdas</span><div class="bar-track"><div class="bar-fill danger" style="width:${(i.perdas/max)*100}%"></div></div><strong>${money(i.perdas)}</strong></div>
+      </div>
+    </div>`).join('');
+}
+
+function renderPerdasMotivo(lista) {
+  const el = document.getElementById('perdasMotivo');
+  if (!lista.length) {
+    el.innerHTML = '<div style="color:var(--text-dim)">Nenhuma perda registrada.</div>';
+    return;
+  }
+  const max = Math.max(...lista.map(i => i.total), 1);
+  el.innerHTML = lista.map(i => `
+    <div class="stack-item">
+      <div class="stack-head"><strong>${i.motivo}</strong><span>${i.tipo_movimento}</span></div>
+      <div class="bar-track"><div class="bar-fill danger" style="width:${(i.total/max)*100}%"></div></div>
+      <small>${money(i.total)}</small>
+    </div>`).join('');
+}
+
+async function carregarGestor() {
+  const r = await fetch('/api/v1/gestor-resumo');
+  const data = await r.json();
+  document.getElementById('g-estoque').innerText = money(data.totais.valor_estoque_custo);
+  document.getElementById('g-perdas').innerText = money(data.totais.perdas_total);
+  document.getElementById('g-vencido').innerText = money(data.totais.valor_vencido_custo);
+  document.getElementById('g-baixo').innerText = data.totais.estoque_baixo;
+  renderBarsMensal(data.mensal || []);
+  renderPerdasMotivo(data.perdas_por_motivo || []);
+
+  const top = document.getElementById('tbTop');
+  top.innerHTML = (data.top_produtos || []).length ? (data.top_produtos || []).map(i => `
+    <tr><td><strong>${i.nome}</strong><br><small style="color:var(--text-dim)">${i.categoria}</small></td><td>${num(i.qtd_saida)} ${i.unidade}</td><td>${money(i.valor_saida)}</td><td>${money(i.perdas)}</td><td>${num(i.saldo_atual)} ${i.unidade}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:28px">Sem dados suficientes.</td></tr>';
+
+  const risco = document.getElementById('tbRisco');
+  risco.innerHTML = (data.risco_validade || []).length ? (data.risco_validade || []).map(i => `
+    <tr><td><strong>${i.nome}</strong></td><td>${num(i.qtd_vencida)} ${i.unidade}</td><td>${money(i.valor_vencido)}</td><td>${money(i.valor_risco_15d)}</td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--text-dim);padding:28px">Nenhum risco relevante no momento.</td></tr>';
+}
+carregarGestor();
+</script>
+{% endblock %}

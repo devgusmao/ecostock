@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Relatórios · EcoStock{% endblock %}
+{% block page_title %}Relatórios Gerenciais{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:18px">
+  <div class="card-header"><h3><i class="fas fa-filter"></i> Filtros</h3></div>
+  <div class="card-body">
+    <div class="grid-3">
+      <div class="form-group"><label>Data inicial</label><input id="data_ini" type="date" class="form-control"></div>
+      <div class="form-group"><label>Data final</label><input id="data_fim" type="date" class="form-control"></div>
+      <div class="form-group"><label>Produto</label><input id="produto" class="form-control" placeholder="Nome do produto"></div>
+    </div>
+    <button class="btn btn-accent" onclick="carregar()"><i class="fas fa-search"></i> Buscar</button>
+    <button class="btn btn-ghost" onclick="exportar('movimentos')"><i class="fas fa-file-csv"></i> Exportar movimentações</button>
+    <button class="btn btn-ghost" onclick="exportar('vencimentos')"><i class="fas fa-file-csv"></i> Exportar vencimentos</button>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card"><div class="card-header"><h3>Movimentações por período</h3></div><div class="card-body table-wrapper"><table><thead><tr><th>Tipo</th><th>Produto</th><th>Usuário</th><th>Qtd</th><th>Valor</th></tr></thead><tbody id="tbMov"></tbody></table></div></div>
+  <div class="card"><div class="card-header"><h3>Vencimentos próximos</h3></div><div class="card-body table-wrapper"><table><thead><tr><th>Produto</th><th>Lote</th><th>Qtd</th><th>Validade</th><th>Dias</th></tr></thead><tbody id="tbVenc"></tbody></table></div></div>
+</div>
+<div class="card" style="margin-top:18px"><div class="card-header"><h3>Estoque baixo</h3></div><div class="card-body table-wrapper"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Estoque</th><th>Mínimo</th></tr></thead><tbody id="tbBaixo"></tbody></table></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const moeda = v => v === undefined || v === null ? '-' : Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function params(){ return new URLSearchParams({data_ini:data_ini.value, data_fim:data_fim.value, produto:produto.value}); }
+async function carregar(){
+  const r = await fetch('/api/v1/relatorios/resumo?' + params()); const d = await r.json();
+  tbMov.innerHTML = (d.movimentos||[]).map(x=>`<tr><td><span class="badge badge-ok">${x.tipo_movimento}</span></td><td>${x.nome}</td><td>${x.usuario}</td><td>${Number(x.quantidade||0).toLocaleString('pt-BR')}</td><td>${'valor_total' in x ? moeda(x.valor_total) : '-'}</td></tr>`).join('') || '<tr><td colspan="5">Sem dados</td></tr>';
+  tbVenc.innerHTML = (d.vencimentos||[]).map(x=>`<tr><td>${x.nome}</td><td>${x.codigo_lote}</td><td>${x.quantidade_atual}</td><td>${x.data_validade}</td><td>${x.dias_restantes}</td></tr>`).join('') || '<tr><td colspan="5">Sem dados</td></tr>';
+  tbBaixo.innerHTML = (d.estoque_baixo||[]).map(x=>`<tr><td>${x.nome}</td><td>${x.categoria}</td><td>${x.estoque_total}</td><td>${x.estoque_min}</td></tr>`).join('') || '<tr><td colspan="4">Sem dados</td></tr>';
+}
+function exportar(tipo){ window.location = '/api/v1/relatorios/exportar?tipo=' + tipo + '&' + params(); }
+(function(){ const h=new Date(); data_fim.value=h.toISOString().slice(0,10); h.setDate(h.getDate()-30); data_ini.value=h.toISOString().slice(0,10); carregar(); })();
+</script>
+{% endblock %}

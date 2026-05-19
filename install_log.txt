@@ -1,0 +1,72 @@
+EcoStock - instalacao
+Data: 19/05/2026 19:10:03,63
+Python selecionado: py -3
+Requirement already satisfied: pip in c:\users\pc00\downloads\ecostock_v11_2_token_alertas_validade\ecostock_v11_2_token_alertas_validade\.venv\lib\site-packages (25.3)
+WARNING: Cache entry deserialization failed, entry ignored
+Collecting pip
+  Using cached pip-26.1.1-py3-none-any.whl.metadata (4.6 kB)
+Using cached pip-26.1.1-py3-none-any.whl (1.8 MB)
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 25.3
+    Uninstalling pip-25.3:
+      Successfully uninstalled pip-25.3
+Successfully installed pip-26.1.1
+Collecting Flask==3.0.3 (from -r requirements.txt (line 1))
+  Using cached flask-3.0.3-py3-none-any.whl.metadata (3.2 kB)
+Collecting Flask-Login==0.6.3 (from -r requirements.txt (line 2))
+  Using cached Flask_Login-0.6.3-py3-none-any.whl.metadata (5.8 kB)
+Collecting Flask-Mail==0.10.0 (from -r requirements.txt (line 3))
+  Using cached flask_mail-0.10.0-py3-none-any.whl.metadata (2.1 kB)
+Collecting PyMySQL==1.1.1 (from -r requirements.txt (line 4))
+  Using cached PyMySQL-1.1.1-py3-none-any.whl.metadata (4.4 kB)
+Collecting bcrypt==4.2.0 (from -r requirements.txt (line 5))
+  Using cached bcrypt-4.2.0-cp39-abi3-win_amd64.whl.metadata (9.9 kB)
+Collecting python-dotenv==1.0.1 (from -r requirements.txt (line 6))
+  Using cached python_dotenv-1.0.1-py3-none-any.whl.metadata (23 kB)
+Collecting APScheduler==3.10.4 (from -r requirements.txt (line 7))
+  Using cached APScheduler-3.10.4-py3-none-any.whl.metadata (5.7 kB)
+Collecting Werkzeug==3.0.3 (from -r requirements.txt (line 8))
+  Using cached werkzeug-3.0.3-py3-none-any.whl.metadata (3.7 kB)
+Collecting Jinja2>=3.1.2 (from Flask==3.0.3->-r requirements.txt (line 1))
+  Using cached jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+Collecting itsdangerous>=2.1.2 (from Flask==3.0.3->-r requirements.txt (line 1))
+  Using cached itsdangerous-2.2.0-py3-none-any.whl.metadata (1.9 kB)
+Collecting click>=8.1.3 (from Flask==3.0.3->-r requirements.txt (line 1))
+  Using cached click-8.4.0-py3-none-any.whl.metadata (2.6 kB)
+Collecting blinker>=1.6.2 (from Flask==3.0.3->-r requirements.txt (line 1))
+  Using cached blinker-1.9.0-py3-none-any.whl.metadata (1.6 kB)
+Collecting six>=1.4.0 (from APScheduler==3.10.4->-r requirements.txt (line 7))
+  Using cached six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+Collecting pytz (from APScheduler==3.10.4->-r requirements.txt (line 7))
+  Using cached pytz-2026.2-py2.py3-none-any.whl.metadata (22 kB)
+Collecting tzlocal!=3.*,>=2.0 (from APScheduler==3.10.4->-r requirements.txt (line 7))
+  Using cached tzlocal-5.3.1-py3-none-any.whl.metadata (7.6 kB)
+Collecting MarkupSafe>=2.1.1 (from Werkzeug==3.0.3->-r requirements.txt (line 8))
+  Using cached markupsafe-3.0.3-cp314-cp314-win_amd64.whl.metadata (2.8 kB)
+Collecting colorama (from click>=8.1.3->Flask==3.0.3->-r requirements.txt (line 1))
+  Using cached colorama-0.4.6-py2.py3-none-any.whl.metadata (17 kB)
+Collecting tzdata (from tzlocal!=3.*,>=2.0->APScheduler==3.10.4->-r requirements.txt (line 7))
+  Using cached tzdata-2026.2-py2.py3-none-any.whl.metadata (1.4 kB)
+Using cached flask-3.0.3-py3-none-any.whl (101 kB)
+Using cached Flask_Login-0.6.3-py3-none-any.whl (17 kB)
+Using cached flask_mail-0.10.0-py3-none-any.whl (8.5 kB)
+Using cached PyMySQL-1.1.1-py3-none-any.whl (44 kB)
+Using cached bcrypt-4.2.0-cp39-abi3-win_amd64.whl (151 kB)
+Using cached python_dotenv-1.0.1-py3-none-any.whl (19 kB)
+Using cached APScheduler-3.10.4-py3-none-any.whl (59 kB)
+Using cached werkzeug-3.0.3-py3-none-any.whl (227 kB)
+Using cached blinker-1.9.0-py3-none-any.whl (8.5 kB)
+Using cached click-8.4.0-py3-none-any.whl (116 kB)
+Using cached itsdangerous-2.2.0-py3-none-any.whl (16 kB)
+Using cached jinja2-3.1.6-py3-none-any.whl (134 kB)
+Using cached markupsafe-3.0.3-cp314-cp314-win_amd64.whl (15 kB)
+Using cached six-1.17.0-py2.py3-none-any.whl (11 kB)
+Using cached tzlocal-5.3.1-py3-none-any.whl (18 kB)
+Using cached colorama-0.4.6-py2.py3-none-any.whl (25 kB)
+Using cached pytz-2026.2-py2.py3-none-any.whl (510 kB)
+Using cached tzdata-2026.2-py2.py3-none-any.whl (349 kB)
+Installing collected packages: pytz, tzdata, six, python-dotenv, PyMySQL, MarkupSafe, itsdangerous, colorama, blinker, bcrypt, Werkzeug, tzlocal, Jinja2, click, Flask, APScheduler, Flask-Mail, Flask-Login
+
+Successfully installed APScheduler-3.10.4 Flask-3.0.3 Flask-Login-0.6.3 Flask-Mail-0.10.0 Jinja2-3.1.6 MarkupSafe-3.0.3 PyMySQL-1.1.1 Werkzeug-3.0.3 bcrypt-4.2.0 blinker-1.9.0 click-8.4.0 colorama-0.4.6 itsdangerous-2.2.0 python-dotenv-1.0.1 pytz-2026.2 six-1.17.0 tzdata-2026.2 tzlocal-5.3.1
+Banco inicializado com sucesso em localhost:3306/ecostock_db

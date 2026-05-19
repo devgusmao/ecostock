@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoStock — Criar Conta</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root { --bg:#0f1a10;--surface:#172118;--surface2:#1e2d1f;--green-700:#2e7d32;--green-500:#4caf50;--accent:#00e676;--text:#e8f5e9;--text-dim:#81c784;--border:rgba(76,175,80,0.15); }
+        *{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+        .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;width:100%;max-width:420px}
+        .card-header{text-align:center;margin-bottom:32px}
+        .card-header .icon{width:64px;height:64px;background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:var(--accent);margin:0 auto 16px}
+        .card-header h2{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:700}
+        .card-header p{color:var(--text-dim);font-size:0.875rem;margin-top:6px}
+        .info-box{background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.15);border-radius:8px;padding:12px 16px;margin-bottom:24px;font-size:0.8rem;color:var(--text-dim);display:flex;align-items:flex-start;gap:10px}
+        .info-box i{color:var(--accent);margin-top:2px;flex-shrink:0}
+        .form-group{margin-bottom:18px}
+        .form-group label{display:block;margin-bottom:6px;font-size:0.75rem;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px}
+        .input-wrap{position:relative}
+        .input-wrap i{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-dim);font-size:0.875rem}
+        .form-control{width:100%;padding:11px 13px 11px 38px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.9rem;transition:.2s}
+        .form-control:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,230,118,.08)}
+        .form-control::placeholder{color:rgba(255,255,255,.2)}
+        .btn-submit{width:100%;padding:13px;background:linear-gradient(135deg,var(--green-700),var(--green-500));color:white;border:none;border-radius:8px;font-family:'Syne',sans-serif;font-size:0.95rem;font-weight:700;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}
+        .btn-submit:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,230,118,.2)}
+        .form-footer{text-align:center;margin-top:20px;font-size:0.85rem;color:var(--text-dim)}
+        .form-footer a{color:var(--accent);text-decoration:none;font-weight:500}
+        .alert{padding:11px 14px;border-radius:8px;margin-bottom:16px;font-size:0.85rem;display:flex;align-items:center;gap:9px}
+        .alert-error{background:rgba(239,83,80,.1);border:1px solid rgba(239,83,80,.25);color:#ef9a9a}
+        .alert-success{background:rgba(76,175,80,.1);border:1px solid rgba(76,175,80,.25);color:#a5d6a7}
+        .token-box{background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.22);border-radius:12px;padding:18px;margin-bottom:20px;text-align:center}
+        .token-box strong{color:var(--accent)}
+        .countdown{font-family:'Syne',sans-serif;font-size:1.8rem;color:var(--accent);margin-top:8px}
+        .token-input{letter-spacing:10px;text-align:center;font-size:1.35rem;font-weight:800;padding-left:13px}
+        .danger-note{margin-top:10px;color:#ffab91;font-size:.78rem;line-height:1.4}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="card-header">
+            <div class="icon"><i class="fas fa-user-plus"></i></div>
+            <h2>Criar Nova Conta</h2>
+            <p>Preencha os dados abaixo para se registrar</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }}">
+            <i class="fas fa-{% if cat=='error' %}exclamation-circle{% else %}check-circle{% endif %}"></i>{{ msg }}
+        </div>
+        {% endfor %}
+        {% endwith %}
+
+        <div class="info-box">
+            <i class="fas fa-shield-halved"></i>
+            <span>Por segurança, novas contas recebem acesso <strong>Liberação</strong>. Agora o cadastro só é concluído após confirmação por token enviado por e-mail.</span>
+        </div>
+
+        {% if token_pendente %}
+        <div class="token-box">
+            <div>Token enviado para</div>
+            <strong>{{ email }}</strong>
+            <div class="countdown" id="countdown">05:00</div>
+            <div class="danger-note">Se o tempo acabar, o token expira e você precisará iniciar o cadastro novamente.</div>
+        </div>
+
+        <form action="/registrar" method="POST">
+            <input type="hidden" name="etapa" value="confirmar_token">
+            <div class="form-group">
+                <label>Token de 6 dígitos</label>
+                <input class="form-control token-input" type="text" name="token" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required autofocus>
+            </div>
+            <button type="submit" class="btn-submit"><i class="fas fa-key"></i> Confirmar e Criar Conta</button>
+        </form>
+        {% else %}
+        <form action="/registrar" method="POST">
+            <input type="hidden" name="etapa" value="solicitar_token">
+            <div class="form-group">
+                <label>Login de Acesso</label>
+                <div class="input-wrap">
+                    <i class="fas fa-at"></i>
+                    <input class="form-control" type="text" name="login" placeholder="ex: joao.silva" required minlength="3">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>E-mail para receber o token</label>
+                <div class="input-wrap">
+                    <i class="fas fa-envelope"></i>
+                    <input class="form-control" type="email" name="email" placeholder="seu@email.com" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Senha</label>
+                <div class="input-wrap">
+                    <i class="fas fa-lock"></i>
+                    <input class="form-control" type="password" name="senha" placeholder="Mínimo 6 caracteres" required minlength="6">
+                </div>
+            </div>
+            <button type="submit" class="btn-submit"><i class="fas fa-paper-plane"></i> Enviar Token por E-mail</button>
+        </form>
+        {% endif %}
+
+        <div class="form-footer">
+            Já tem conta? <a href="/login">Fazer login</a>
+        </div>
+    </div>
+
+{% if token_pendente %}
+<script>
+(function(){
+    const expira = Number({{ token_expira_epoch|default(0) }} || 0) * 1000;
+    const el = document.getElementById('countdown');
+    function tick(){
+        const restante = Math.max(0, Math.floor((expira - Date.now()) / 1000));
+        const m = String(Math.floor(restante / 60)).padStart(2, '0');
+        const s = String(restante % 60).padStart(2, '0');
+        if (el) el.textContent = `${m}:${s}`;
+        if (restante <= 0) {
+            if (el) el.textContent = 'EXPIRADO';
+            document.querySelectorAll('button,input').forEach(x => x.disabled = true);
+            setTimeout(() => window.location.href = '/registrar', 1200);
+            return;
+        }
+        setTimeout(tick, 1000);
+    }
+    tick();
+})();
+</script>
+{% endif %}
+</body>
+</html>
